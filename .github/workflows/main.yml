@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ main, utama ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
@@ -18,13 +18,16 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Buat debug.keystore
+        run: keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
       - name: Build APK dengan Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: wrapper
 
       - name: Jalankan perintah AssembleDebug
-        run: gradle assembleDebug
+        run: ./gradlew assembleDebug
 
       - name: Unggah file APK
         uses: actions/upload-artifact@v4

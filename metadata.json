@@ -1,0 +1,6 @@
+{
+  "name": "HadirKu",
+  "description": "Aplikasi absensi karyawan modern untuk check-in, check-out, riwayat kehadiran, dan pengajuan izin atau cuti.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,89 @@
+<resources>
+    <string name="app_name">HadirKu</string>
+    <string name="app_tagline">Absensi Karyawan Modern</string>
+
+    <!-- Auth -->
+    <string name="auth_title">Catat Kehadiran\nLebih Mudah &amp; Rapi</string>
+    <string name="auth_subtitle">Check-in harian, riwayat jam kerja, dan pengajuan izin tersimpan aman di akun Google Anda.</string>
+    <string name="auth_sign_in_google">Masuk dengan Google</string>
+    <string name="auth_signing_in">Menghubungkan akun…</string>
+    <string name="auth_feature_realtime">Rekap otomatis real-time</string>
+    <string name="auth_feature_location">Penandaan lokasi GPS opsional</string>
+    <string name="auth_feature_leave">Pengajuan cuti &amp; izin praktis</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_leave">Izin</string>
+    <string name="nav_profile">Profil</string>
+
+    <!-- Home -->
+    <string name="home_greeting_morning">Selamat pagi,</string>
+    <string name="home_greeting_afternoon">Selamat siang,</string>
+    <string name="home_greeting_evening">Selamat sore,</string>
+    <string name="home_greeting_night">Selamat malam,</string>
+    <string name="home_shift_label">Shift</string>
+    <string name="home_work_mode">Mode Kerja</string>
+    <string name="home_note_label">Catatan (opsional)</string>
+    <string name="home_note_placeholder">Contoh: Meeting klien pagi ini</string>
+    <string name="home_location_attach">Ambil Lokasi GPS</string>
+    <string name="home_location_updating">Mengambil lokasi…</string>
+    <string name="home_location_unavailable">Lokasi tidak dibagikan</string>
+    <string name="home_check_in">Check-In</string>
+    <string name="home_check_out">Check-Out</string>
+    <string name="home_completed_today">Absensi Selesai</string>
+    <string name="home_today_summary">Ringkasan Hari Ini</string>
+    <string name="home_time_in">Masuk</string>
+    <string name="home_time_out">Keluar</string>
+    <string name="home_duration">Durasi</string>
+    <string name="home_monthly_summary">Statistik Bulan Ini</string>
+    <string name="home_stat_present">Hadir</string>
+    <string name="home_stat_late">Terlambat</string>
+    <string name="home_stat_leave">Izin/Cuti</string>
+    <string name="home_recent_title">Aktivitas Terakhir</string>
+    <string name="home_see_all">Lihat semua</string>
+
+    <!-- History -->
+    <string name="history_title">Riwayat Absensi</string>
+    <string name="history_empty_title">Belum ada catatan absensi</string>
+    <string name="history_empty_desc">Lakukan Check-In pertama Anda di halaman Beranda untuk mulai mencatat kehadiran.</string>
+    <string name="history_on_time_rate">Ketepatan Waktu</string>
+    <string name="history_total_hours">Total Jam</string>
+    <string name="history_edit_note">Ubah Catatan</string>
+    <string name="history_save_note">Simpan Catatan</string>
+    <string name="history_detail_title">Detail Kehadiran</string>
+
+    <!-- Leave -->
+    <string name="leave_title">Izin &amp; Cuti</string>
+    <string name="leave_add">Ajukan Izin</string>
+    <string name="leave_empty_title">Belum ada pengajuan</string>
+    <string name="leave_empty_desc">Ajukan cuti, izin, atau sakit dengan cepat melalui tombol di kanan bawah.</string>
+    <string name="leave_form_title">Form Pengajuan Izin</string>
+    <string name="leave_form_edit_title">Edit Pengajuan</string>
+    <string name="leave_type_label">Jenis Pengajuan</string>
+    <string name="leave_start_date">Tanggal Mulai</string>
+    <string name="leave_end_date">Tanggal Selesai</string>
+    <string name="leave_reason_label">Alasan</string>
+    <string name="leave_reason_placeholder">Tuliskan alasan singkat (minimal 3 karakter)</string>
+    <string name="leave_submit">Kirim Pengajuan</string>
+    <string name="leave_save_changes">Simpan Perubahan</string>
+    <string name="leave_cancel_request">Batalkan</string>
+    <string name="leave_delete_confirm_title">Batalkan pengajuan?</string>
+    <string name="leave_delete_confirm_desc">Pengajuan yang dibatalkan akan dihapus dari daftar menunggu.</string>
+
+    <!-- Profile -->
+    <string name="profile_title">Profil Karyawan</string>
+    <string name="profile_edit">Ubah Profil</string>
+    <string name="profile_work_schedule">Pengaturan Shift</string>
+    <string name="profile_account">Akun &amp; Aplikasi</string>
+    <string name="profile_sign_out">Keluar dari Akun</string>
+    <string name="profile_sign_out_confirm_title">Keluar dari HadirKu?</string>
+    <string name="profile_sign_out_confirm_desc">Data absensi Anda tetap aman tersimpan di cloud saat Anda masuk kembali.</string>
+
+    <!-- Common -->
+    <string name="action_save">Simpan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_retry">Coba Lagi</string>
+    <string name="action_close">Tutup</string>
+</resources>

@@ -1,0 +1,235 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidClockTime(val) {
+      return val is string && val.size() == 5 && val.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+    }
+
+    function isValidTimestampStr(val) {
+      return val is string && val.size() >= 5 && val.size() <= 8 && val.matches('^([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?$');
+    }
+
+    function isValidWorkMode(val) {
+      return val is string && val in ['WFO', 'WFH', 'DINAS'];
+    }
+
+    function isValidAttendanceStatus(val) {
+      return val is string && val in ['TEPAT_WAKTU', 'TERLAMBAT', 'PULANG_CEPAT'];
+    }
+
+    function isValidLeaveType(val) {
+      return val is string && val in ['CUTI', 'IZIN', 'SAKIT'];
+    }
+
+    function isValidLeaveStatus(val) {
+      return val is string && val in ['MENUNGGU', 'DISETUJUI', 'DITOLAK'];
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidUserProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.employeeId is string && data.employeeId.size() >= 1 && data.employeeId.size() <= 32 &&
+             data.department is string && data.department.size() >= 1 && data.department.size() <= 60 &&
+             data.position is string && data.position.size() >= 1 && data.position.size() <= 60 &&
+             isValidClockTime(data.workStartTime) &&
+             isValidClockTime(data.workEndTime) &&
+             isValidWorkMode(data.workModeDefault) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAttendance(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             isValidDateKey(data.dateKey) &&
+             isValidTimestampStr(data.checkInTime) &&
+             data.checkInEpochMs is int && data.checkInEpochMs > 0 &&
+             (!('checkOutTime' in data) || isValidTimestampStr(data.checkOutTime)) &&
+             (!('checkOutEpochMs' in data) || (data.checkOutEpochMs is int && data.checkOutEpochMs >= data.checkInEpochMs)) &&
+             (!('durationMinutes' in data) || (data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 1440)) &&
+             isValidWorkMode(data.workMode) &&
+             isValidAttendanceStatus(data.status) &&
+             (!('locationLabel' in data) || (data.locationLabel is string && data.locationLabel.size() <= 160)) &&
+             (!('checkOutLocationLabel' in data) || (data.checkOutLocationLabel is string && data.checkOutLocationLabel.size() <= 160)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLeaveRequest(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             isValidLeaveType(data.type) &&
+             isValidDateKey(data.startDate) &&
+             isValidDateKey(data.endDate) &&
+             data.endDate >= data.startDate &&
+             data.daysCount is int && data.daysCount >= 1 && data.daysCount <= 90 &&
+             data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 300 &&
+             isValidLeaveStatus(data.status) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection: Employee Profiles (PII strictly owner-only) ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'fullName', 'email', 'employeeId', 'department',
+                         'position', 'workStartTime', 'workEndTime', 'workModeDefault',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'email', 'employeeId', 'department',
+                         'position', 'workStartTime', 'workEndTime', 'workModeDefault',
+                         'photoUrl', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().email == existing().email &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'employeeId', 'department', 'position',
+                         'workStartTime', 'workEndTime', 'workModeDefault',
+                         'photoUrl', 'updatedAt'
+                       ]);
+
+      allow delete: if false;
+
+      // --- Subcollection: Daily Attendance Records ---
+      match /attendance/{dateKey} {
+        allow get: if isSignedIn() && isValidId(dateKey) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(dateKey) &&
+                         isValidDateKey(dateKey) &&
+                         isOwner(userId) &&
+                         isValidAttendance(incoming(), userId) &&
+                         incoming().dateKey == dateKey &&
+                         !('checkOutTime' in incoming()) &&
+                         !('checkOutEpochMs' in incoming()) &&
+                         !('durationMinutes' in incoming()) &&
+                         incoming().keys().hasAll([
+                           'userId', 'dateKey', 'checkInTime', 'checkInEpochMs',
+                           'workMode', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'dateKey', 'checkInTime', 'checkInEpochMs',
+                           'workMode', 'status', 'locationLabel', 'note',
+                           'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isSignedIn() &&
+                         isValidId(dateKey) &&
+                         isOwner(userId) &&
+                         isValidAttendance(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dateKey == existing().dateKey &&
+                         incoming().checkInTime == existing().checkInTime &&
+                         incoming().checkInEpochMs == existing().checkInEpochMs &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           // Action: Check-Out (only allowed once when checkOutTime is absent)
+                           (!('checkOutTime' in existing()) &&
+                            'checkOutTime' in incoming() &&
+                            'checkOutEpochMs' in incoming() &&
+                            'durationMinutes' in incoming() &&
+                            incoming().diff(existing()).affectedKeys().hasOnly([
+                              'checkOutTime', 'checkOutEpochMs', 'durationMinutes',
+                              'status', 'checkOutLocationLabel', 'note', 'updatedAt'
+                            ])) ||
+                           // Action: Update Note only
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'note', 'updatedAt'
+                           ])
+                         );
+
+        allow delete: if false;
+      }
+
+      // --- Subcollection: Leave / Permission / Sick Requests ---
+      match /leaveRequests/{requestId} {
+        allow get: if isSignedIn() && isValidId(requestId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(requestId) &&
+                         isOwner(userId) &&
+                         isValidLeaveRequest(incoming(), userId) &&
+                         incoming().status == 'MENUNGGU' &&
+                         incoming().keys().hasAll([
+                           'userId', 'type', 'startDate', 'endDate',
+                           'daysCount', 'reason', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'type', 'startDate', 'endDate',
+                           'daysCount', 'reason', 'status', 'createdAt', 'updatedAt'
+                         ]);
+
+        // Terminal state locking: only pending ('MENUNGGU') requests may be edited, and status cannot be self-changed
+        allow update: if isSignedIn() &&
+                         isValidId(requestId) &&
+                         isOwner(userId) &&
+                         isValidLeaveRequest(incoming(), userId) &&
+                         existing().status == 'MENUNGGU' &&
+                         incoming().status == existing().status &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'type', 'startDate', 'endDate', 'daysCount', 'reason', 'updatedAt'
+                         ]);
+
+        // Users may cancel/delete only pending ('MENUNGGU') requests
+        allow delete: if isSignedIn() &&
+                         isValidId(requestId) &&
+                         isOwner(userId) &&
+                         existing().status == 'MENUNGGU';
+      }
+    }
+  }
+}
